@@ -1,0 +1,426 @@
+.learning-section {
+  scroll-margin-top: 95px;
+  margin: 6rem 0;
+}
+.learning-section .panel {
+  overflow: hidden;
+}
+.learning-section h4 {
+  font-size: 1rem;
+  margin: 1.4rem 0 0.8rem;
+}
+.learning-section .section-heading {
+  max-width: 780px;
+  margin-bottom: 1.6rem;
+}
+.learning-section .section-heading h2 {
+  margin: 0.6rem 0;
+}
+.learning-section .controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.learning-section .controls .field {
+  margin: 0;
+}
+.learning-section .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.learning-section .field input,
+.learning-section .field select,
+.learning-section textarea {
+  min-height: 42px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line, #d5dce7);
+  background: var(--surface, #fff);
+  color: var(--text, #152440);
+  border-radius: 7px;
+  font: inherit;
+  max-width: 100%;
+}
+.learning-section .field input[type="number"] {
+  width: 100%;
+}
+.learning-section .field textarea {
+  width: 100%;
+  resize: vertical;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.learning-section .field input[type="checkbox"] {
+  min-height: auto;
+}
+.learning-section input:focus-visible,
+.learning-section select:focus-visible,
+.learning-section textarea:focus-visible {
+  outline: 2px solid var(--teal, #11877c);
+  outline-offset: 3px;
+}
+.learning-section .check-field {
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.learning-section .learning-config {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.8rem 0;
+}
+.learning-section .learning-config .check-field {
+  grid-column: span 2;
+}
+.learning-section .learning-config input:disabled,
+.learning-section .learning-config select:disabled {
+  opacity: 0.65;
+}
+.learning-section .matrix-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+.learning-section table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.learning-section caption {
+  text-align: left;
+  padding: 0.35rem 0;
+  color: var(--muted, #647287);
+  font-size: 0.875rem;
+}
+.learning-section th,
+.learning-section td {
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid var(--line, #dce3ec);
+  white-space: nowrap;
+}
+.learning-section thead th {
+  font-weight: 500;
+  color: var(--muted, #647287);
+  font-size: 0.875rem;
+}
+.learning-section .active-row {
+  background: color-mix(in srgb, var(--teal, #11877c) 9%, transparent);
+}
+.learning-section .active-row th {
+  color: var(--teal, #11877c);
+}
+.learning-section .matrix-table td {
+  font-family: var(--font-mono, "SFMono-Regular", Consolas, monospace);
+  font-size: 0.875rem;
+  text-align: right;
+}
+.learning-section .architecture-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 690px;
+  margin: 1rem 0;
+  color: var(--muted, #647287);
+}
+.learning-section .architecture-diagram rect {
+  fill: var(--surface, #fff);
+  stroke: var(--line, #d5dce7);
+}
+.learning-section .architecture-diagram path {
+  stroke: var(--line, #8794aa);
+  fill: none;
+  stroke-width: 1.5;
+}
+.learning-section .architecture-diagram text {
+  font-family: inherit;
+  font-size: 12px;
+  fill: var(--text, #152440);
+}
+.learning-section .architecture-diagram .activated rect {
+  fill: color-mix(in srgb, var(--teal, #11877c) 8%, var(--surface, #fff));
+  stroke: var(--teal, #11877c);
+}
+.learning-section #mini-model {
+  overflow-x: auto;
+}
+.learning-section .mini-steps .button {
+  font-size: 0.875rem;
+  padding: 0.65rem 0.85rem;
+}
+.learning-section .mini-status {
+  min-height: 1.4em;
+  color: var(--muted, #647287);
+  font-size: 0.875rem;
+}
+.learning-section .computation-strip {
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+  background: color-mix(in srgb, var(--teal, #11877c) 7%, transparent);
+  border-left: 3px solid var(--teal, #11877c);
+  font-family: var(--font-mono, "SFMono-Regular", Consolas, monospace);
+  font-size: 0.875rem;
+}
+.learning-section .computation-strip span {
+  display: block;
+  font-family: inherit;
+  margin-top: 0.5rem;
+}
+.learning-section details {
+  border-top: 1px solid var(--line, #d5dce7);
+  padding: 1rem 0;
+}
+.learning-section details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.learning-section details p {
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.learning-section .equation {
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+  line-height: 1.8;
+  padding: 1rem 0;
+  overflow-x: auto;
+}
+.learning-section .frequency-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(50px, 1fr) 7.4rem;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.7rem 0;
+  font-size: 0.875rem;
+}
+.learning-section .frequency-bar {
+  display: block;
+  min-width: 1px;
+  height: 5px;
+  border-radius: 2px;
+  margin: 3px 0;
+}
+.learning-section .frequency-bar.unigram {
+  background: var(--teal, #11877c);
+}
+.learning-section .frequency-bar.noise {
+  background: var(--violet, #8b6ccd);
+}
+.learning-section .frequency-row .mono {
+  font-size: 0.8125rem;
+}
+.learning-section .learning-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.3rem 0;
+}
+.learning-section .metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.learning-section .metric span {
+  font-size: 0.875rem;
+  color: var(--muted, #647287);
+  font-weight: 500;
+}
+.learning-section .metric strong {
+  font-size: 1.65rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.learning-section progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--teal, #11877c);
+  border-radius: 4px;
+}
+.learning-section .learning-line,
+.learning-section .learning-plot {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.learning-section .learning-line text,
+.learning-section .learning-plot text {
+  font-family: inherit;
+  fill: var(--muted, #647287);
+  font-size: 11px;
+}
+.learning-section .learning-plot text {
+  font-size: 10px;
+}
+.learning-section .learning-point {
+  fill: var(--teal, #11877c);
+  opacity: 0.7;
+}
+.learning-section .chart-axis {
+  fill: none;
+  stroke: var(--line, #d5dce7);
+  stroke-width: 1;
+}
+.learning-section .chart-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--line, #d5dce7);
+  border-radius: 8px;
+  min-height: 140px;
+  font-size: 0.875rem;
+}
+.learning-section .learning-neighbors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.3rem;
+  margin: 1.5rem 0;
+}
+.learning-section .neighborhood > strong {
+  font-size: 0.95rem;
+}
+.learning-section .neighbor-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.7rem 0;
+}
+.learning-section .neighbor-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line, #d5dce7);
+  padding: 0.4rem 0;
+  font-size: 0.875rem;
+}
+.learning-section .inspect-field {
+  margin: 1.5rem 0;
+}
+.learning-section .inspect-field .controls {
+  margin: 0;
+}
+.learning-section .inspect-field input {
+  flex: 1;
+  min-width: 160px;
+}
+.learning-section .corpus-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.8rem 0 1.3rem;
+}
+.learning-section .token-chip {
+  padding: 0.35rem 0.6rem;
+  background: color-mix(in srgb, var(--muted, #647287) 8%, transparent);
+  font-size: 0.875rem;
+  border-radius: 5px;
+}
+.learning-section .token-chip b {
+  font-weight: 400;
+  color: var(--muted, #647287);
+  margin-left: 0.3rem;
+}
+.learning-section .comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+.learning-section .comparison-run {
+  min-width: 0;
+}
+.learning-section .comparison-run h3 {
+  font-size: 1.4rem;
+  margin: 0.5rem 0;
+}
+.learning-section .comparison-run .grid-two {
+  display: block;
+}
+.learning-section .comparison-run .learning-metrics {
+  grid-template-columns: 1fr 1fr;
+}
+.learning-section .comparison-run .learning-neighbors {
+  grid-template-columns: 1fr;
+}
+.learning-section .comparison-run .metric strong {
+  font-size: 1.35rem;
+}
+.learning-section .comparison-run .small {
+  font-size: 0.875rem;
+}
+.learning-section #compare-values {
+  margin: 0;
+}
+.learning-section #compare-values input {
+  max-width: 110px;
+}
+.learning-section .small {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.learning-section .mono {
+  font-family: var(--font-mono, "SFMono-Regular", Consolas, monospace);
+}
+@media (max-width: 850px) {
+  .learning-section .learning-config {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-section .learning-config .check-field {
+    grid-column: 1/-1;
+  }
+  .learning-section .learning-neighbors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-section .learning-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-section .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+  .learning-section .comparison-run + .comparison-run {
+    border-top: 1px solid var(--line, #d5dce7);
+    padding-top: 1.5rem;
+  }
+}
+@media (max-width: 520px) {
+  .learning-section {
+    margin: 4rem 0;
+  }
+  .learning-section .grid-two {
+    display: block;
+  }
+  .learning-section .learning-neighbors {
+    grid-template-columns: 1fr;
+  }
+  .learning-section .field {
+    width: 100%;
+  }
+  .learning-section .controls .field {
+    flex: 1 1 130px;
+  }
+  .learning-section .controls {
+    align-items: stretch;
+  }
+  .learning-section .architecture-diagram {
+    min-width: 690px;
+  }
+  .learning-section .mini-steps .button {
+    flex: 1 1 120px;
+  }
+  .learning-section .frequency-row {
+    grid-template-columns: 4rem minmax(35px, 1fr) 7rem;
+  }
+  .learning-section .metric strong {
+    font-size: 1.4rem;
+  }
+  .learning-section #compare-values {
+    width: 100%;
+  }
+}
