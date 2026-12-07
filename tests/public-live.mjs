@@ -97,6 +97,66 @@ const waitModel = () =>
   );
 const hiddenChrome =
   ".site-header,.skip-link,.reading-progress{visibility:hidden!important}";
+const guideViewports = [
+  { width: 1440, height: 1000 },
+  { width: 390, height: 844 },
+];
+async function assertGuideVisibleBelowHeader(id) {
+  assert.equal(new URL(page.url()).hash, `#${id}`);
+  // Observe the resulting position without scrolling the locator into view:
+  // doing that here would conceal a broken anchor or sticky-header offset.
+  try {
+    await page.waitForFunction(
+      (guideId) => {
+        const guide = document.getElementById(guideId);
+        const header = document.querySelector(".site-header");
+        const summary = guide?.querySelector(":scope > summary");
+        const introduction = guide?.querySelector(":scope > p");
+        const firstStep = guide?.querySelector(":scope > ol > li");
+        if (!guide?.open || !header || !summary || !introduction || !firstStep)
+          return false;
+        const headerBottom = header.getBoundingClientRect().bottom;
+        const summaryBounds = summary.getBoundingClientRect();
+        const startsBelowHeader = (element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.height > 0 && bounds.top >= headerBottom - 1 &&
+            bounds.top + Math.min(bounds.height, 32) <= innerHeight;
+        };
+        return startsBelowHeader(summary) && summaryBounds.bottom <= innerHeight &&
+          startsBelowHeader(introduction) && startsBelowHeader(firstStep);
+      },
+      id,
+      { timeout: 8000 },
+    );
+  } catch (error) {
+    const geometry = await page.evaluate((guideId) => {
+      const guide = document.getElementById(guideId);
+      const bounds = (element) => element?.getBoundingClientRect().toJSON();
+      return {
+        id: guideId,
+        open: guide?.open,
+        viewport: { width: innerWidth, height: innerHeight },
+        header: bounds(document.querySelector(".site-header")),
+        summary: bounds(guide?.querySelector(":scope > summary")),
+        introduction: bounds(guide?.querySelector(":scope > p")),
+        firstStep: bounds(guide?.querySelector(":scope > ol > li")),
+      };
+    }, id);
+    throw new Error(`Guide did not open below the header: ${JSON.stringify(geometry)}`, { cause: error });
+  }
+}
+async function openColdGuide(id, viewport) {
+  await page.setViewportSize(viewport);
+  await page.goto("about:blank");
+  const response = await page.goto(`${baseURL}#${id}`, {
+    waitUntil: "networkidle",
+    timeout: 120000,
+  });
+  assert.equal(response.status(), 200);
+  await page.waitForFunction(() => window.__playground?.explorer);
+  assert.equal(await page.evaluate(() => window.__playground.explorer.getModel()), null);
+  await assertGuideVisibleBelowHeader(id);
+}
 try {
   await check(
     "site page and all relative assets load at the repository subdirectory",
@@ -177,6 +237,59 @@ try {
         await page.locator(`.quick-nav a[href="#${id}"]`).click();
         assert.equal(new URL(page.url()).hash, `#${id}`);
       }
+    },
+  );
+  await check(
+    "cold model and Text8 guide links open their first instructions below the header on desktop and mobile",
+    async () => {
+      for (const viewport of guideViewports)
+        for (const id of ["model-setup-guide", "text8-setup-guide"])
+          await openColdGuide(id, viewport);
+    },
+  );
+  await check(
+    "the unloaded map links reach model access and open the setup guide on desktop and mobile",
+    async () => {
+      for (const viewport of guideViewports) {
+        await page.setViewportSize(viewport);
+        await page.goto("about:blank");
+        await page.goto(baseURL, { waitUntil: "networkidle" });
+        await page.waitForFunction(() => window.__playground?.explorer);
+        assert.equal(await page.locator("#map-setup").isVisible(), true);
+        const fileLink = page.locator('#map-setup a[href="#model-access"]');
+        const guideLink = page.locator('#map-setup a[href="#model-setup-guide"]');
+        assert.equal(await fileLink.count(), 1);
+        assert.equal(await guideLink.count(), 1);
+        await fileLink.click();
+        assert.equal(new URL(page.url()).hash, "#model-access");
+        await page.waitForFunction(() => {
+          const header = document.querySelector(".site-header").getBoundingClientRect();
+          const heading = document.querySelector("#model-access h3").getBoundingClientRect();
+          return heading.top >= header.bottom - 1 && heading.bottom <= innerHeight;
+        });
+        assert.equal(await page.locator("#model-setup-guide").evaluate((el) => el.open), false);
+        await guideLink.click();
+        await assertGuideVisibleBelowHeader("model-setup-guide");
+        // Reopening the same hash must also work after manually closing a guide.
+        await page.locator("#model-setup-guide > summary").click();
+        await guideLink.click();
+        await assertGuideVisibleBelowHeader("model-setup-guide");
+        assert.equal(await page.evaluate(() => window.__playground.explorer.getModel()), null);
+      }
+    },
+  );
+  await check(
+    "Text8 preparation links open the instructions below the header without loading a corpus",
+    async () => {
+      for (const viewport of guideViewports) {
+        await page.setViewportSize(viewport);
+        if (await page.locator("#text8-setup-guide").evaluate((el) => el.open))
+          await page.locator("#text8-setup-guide > summary").click();
+        await page.locator('#negative-lab a[href="#text8-setup-guide"]').click();
+        await assertGuideVisibleBelowHeader("text8-setup-guide");
+        assert.equal(await page.locator("#train-start").count(), 0);
+      }
+      await page.setViewportSize(guideViewports[0]);
     },
   );
   await check(

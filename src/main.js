@@ -336,10 +336,33 @@ async function boot() {
     const el = document.getElementById(id);
     if (el) observer.observe(el);
   });
+  function expandGuide(hash) {
+    if (hash !== "#model-setup-guide" && hash !== "#text8-setup-guide") return;
+    const guide = document.getElementById(hash.slice(1));
+    if (guide && !guide.open) {
+      guide.open = true;
+      return guide;
+    }
+  }
+
+  // Open the disclosure before native fragment navigation measures its position.
+  // A repeat click on the current fragment doesn't fire hashchange.
+  document.addEventListener("click", (event) => {
+    if (
+      event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+    ) return;
+    const link = event.target.closest?.('a[href^="#"]');
+    if (link) expandGuide(link.hash);
+  });
+  window.addEventListener("hashchange", () => {
+    expandGuide(location.hash)?.scrollIntoView();
+  });
   if (location.hash) {
-    requestAnimationFrame(() =>
-      document.getElementById(location.hash.slice(1))?.scrollIntoView(),
-    );
+    requestAnimationFrame(() => {
+      expandGuide(location.hash);
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    });
   }
 }
 renderMath();
