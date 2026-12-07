@@ -139,12 +139,12 @@ async function loadPreparedData(progress) {
   const el = $("#model-data");
   if (!el)
     throw Error(
-      "This public build keeps the original vectors on your device. Choose data/prepared/google-news.w2v with “Open prepared .w2v file” below.",
+      "Choose google-news.w2v in the model upload panel. Its preparation guide explains how to create the file from the original Google News download.",
     );
   progress({
     loaded: 0,
     total: 1,
-    message: "Decoding locally embedded Google News vectors…",
+    message: "Reading the Google News word vectors…",
   });
   await new Promise((r) => setTimeout(r, 30));
   const raw = atob(el.textContent.trim());
@@ -157,11 +157,11 @@ async function loadPreparedData(progress) {
   progress({
     loaded: 1,
     total: 1,
-    message: "Verifying original float32 data…",
+    message: "Checking the original word vectors…",
   });
   if (config.modelSha256 && (await digest(buffer)) !== config.modelSha256)
     throw Error(
-      "Embedded model checksum mismatch. Rebuild from verified data.",
+      "The included model could not be verified. Choose google-news.w2v from the model preparation guide.",
     );
   const view = new DataView(buffer),
     length = view.getUint32(0, true);
@@ -220,8 +220,23 @@ async function boot() {
     );
     const notice = document.createElement("div");
     notice.className = "panel corpus-loader";
+    notice.id = "text8-access";
     notice.innerHTML =
-      '<span class="eyebrow">THE FIXED TRAINING CORPUS</span><h3>Bring the original Text8 excerpt.</h3><p>Load <code>data/prepared/text8.json</code> from the <a href="#model-setup-guide">local data preparation guide</a>. Only the exact 20,000-token excerpt is accepted. Your file stays on this device.</p><label class="field">Load the fixed Text8 subset<input type="file" id="text8-file" accept=".json"></label><div class="controls"><label class="inline-control"><input type="checkbox" id="text8-remember">Remember the verified corpus on this device</label><button class="secondary" id="text8-load-saved" hidden>Load saved corpus</button><button class="quiet" id="text8-remove-saved" hidden>Remove saved corpus</button></div><p class="muted" id="text8-status" role="status"></p>';
+      `<span class="eyebrow">THE TRAINING CORPUS</span><h3>Train with the Text8 excerpt.</h3>
+      <p>Choose <strong>text8.json</strong> to try negative sampling, train a Word2Vec model, and compare two training settings. Each experiment uses the same first 20,000 words from Text8 so you can see what changes when you adjust a setting. Your browser reads the file on this device. Nothing is sent to a server.</p>
+      <label class="field">Upload Text8 Corpus (.json)<input type="file" id="text8-file" accept=".json"></label>
+      <div class="controls"><label class="inline-control"><input type="checkbox" id="text8-remember">Remember the corpus in this browser</label><button class="secondary" id="text8-load-saved" hidden>Load saved corpus</button><button class="quiet" id="text8-remove-saved" hidden>Remove saved corpus</button></div>
+      <p class="muted" id="text8-status" role="status"></p>
+      <details id="text8-setup-guide"><summary>How to get and prepare the Text8 corpus</summary>
+      <p>If you followed the <a href="#model-setup-guide">Google News model guide</a>, you already have <strong>text8.json</strong>. Go straight to step 4. For training alone, follow these steps on a computer.</p>
+      <ol>
+        <li><a href="https://github.com/Saksham4796/word2vec-playground/archive/refs/heads/main.zip">Download the preparation tools (ZIP)</a> and extract the ZIP. Open the extracted <strong>word2vec-playground-main</strong> folder that contains <strong>scripts</strong>.</li>
+        <li>Use <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer">Python 3</a> (3.12 works for both guides). On Mac or Linux, open Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window, and press Enter. On Windows, open that folder in File Explorer, type <code>powershell</code> in its address bar, and press Enter.</li>
+        <li>Run the two commands for your computer, pressing Enter after each. The first downloads <a href="https://mattmahoney.net/dc/text8.zip">Matt Mahoney’s original Text8 ZIP (31 MB)</a> and small reference files. The second checks the corpus and saves the exact excerpt as JSON. This route skips the Google News model.
+        <p>Mac or Linux</p><code>python3 scripts/download_data.py --skip-model</code><br><code>python3 scripts/prepare_text8.py</code>
+        <p>Windows</p><code>py -3 scripts/download_data.py --skip-model</code><br><code>py -3 scripts/prepare_text8.py</code></li>
+        <li>In the extracted folder, open <strong>data</strong>, then <strong>prepared</strong>. Return to <a href="#text8-access">Upload Text8 Corpus (.json)</a> and choose <strong>text8.json</strong>. The ZIP and plain text are source materials. The picker accepts the generated JSON exactly as saved.</li>
+      </ol><p>To reuse the file later, select <strong>Remember the corpus in this browser</strong> before choosing it. On your next visit, choose <strong>Load saved corpus</strong>.</p></details>`;
     $("#learning-labs").before(notice);
     const refreshSaved = async () => {
       try {
@@ -235,7 +250,7 @@ async function boot() {
     const acceptCorpus = async (bytes, remember = false) => {
       if ((await digest(bytes)) !== manifest.files["text8.json"].sha256)
         throw Error(
-          "This is not the exact fixed Text8 subset. Use the generated data/prepared/text8.json.",
+          "This file is not the exact fixed Text8 excerpt. Follow “How to get and prepare the Text8 corpus” and select the text8.json it creates.",
         );
       text8 = JSON.parse(new TextDecoder().decode(bytes));
       learning?.destroy();
@@ -245,8 +260,8 @@ async function boot() {
       });
       renderMath($("#learning-labs"));
       $("#text8-status").textContent =
-        "Fixed Text8 corpus verified and loaded. No file was uploaded.";
-      $("#app-status").textContent = "Fixed Text8 corpus verified and loaded.";
+        "Text8 corpus verified and loaded. You can now try negative sampling, train a model, and compare settings.";
+      $("#app-status").textContent = "Text8 corpus verified and loaded.";
       if (remember) {
         try {
           await corpusCache.save(new Blob([bytes]));
@@ -275,7 +290,7 @@ async function boot() {
       try {
         const saved = await corpusCache.read();
         if (!saved)
-          throw Error("No saved corpus remains. Open the prepared file again.");
+          throw Error("The saved corpus is unavailable. Choose text8.json again using Upload Text8 Corpus.");
         await acceptCorpus(saved.buffer);
       } catch (error) {
         $("#text8-status").textContent = error.message;
@@ -332,7 +347,7 @@ boot().catch((error) => {
   $("#app-status").textContent = error.message;
   const errorBox = document.createElement("div");
   errorBox.className = "panel error";
-  errorBox.textContent = `The interactive labs could not initialize: ${error.message}`;
+  errorBox.textContent = `The interactive labs could not open. Refresh the page to try again. Details: ${error.message}`;
   $("#explorer-labs").prepend(errorBox);
   console.error(error);
 });

@@ -9,7 +9,7 @@ const HASH = /^[a-f0-9]{64}$/;
 export async function sha256(buffer) {
   if (!globalThis.crypto?.subtle)
     throw new Error(
-      "This browser cannot verify local data. Use a current browser with Web Crypto support.",
+      "This browser cannot check the file. Open the playground in an up-to-date browser and try again.",
     );
   const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest), (byte) =>
@@ -93,11 +93,11 @@ export function createLocalAssetCache(assetId, expectedSha256 = null) {
     },
     async save(blob) {
       if (!(blob instanceof Blob) || !blob.size)
-        throw new Error("Choose a nonempty verified local file.");
+        throw new Error("The selected file is empty. Choose the file created by the preparation guide.");
       const digest = await sha256(await blob.arrayBuffer());
       if (expectedSha256 && digest !== expectedSha256)
         throw new Error(
-          "This file does not match the required original data checksum. Nothing was saved.",
+          "This file does not match the original data. Follow the preparation guide and choose the file it creates. Nothing was saved.",
         );
       const record = {
         format: "word2vec-local-asset-v1",
@@ -118,7 +118,7 @@ export function createLocalAssetCache(assetId, expectedSha256 = null) {
         !HASH.test(record.sha256)
       )
         throw new Error(
-          "The saved local copy is invalid. Remove it and choose the prepared file again.",
+          "The saved copy is unreadable. Remove it from this browser and select the file from your device again.",
         );
       const buffer = await record.blob.arrayBuffer();
       const digest = await sha256(buffer);
@@ -127,7 +127,7 @@ export function createLocalAssetCache(assetId, expectedSha256 = null) {
         (expectedSha256 && digest !== expectedSha256)
       )
         throw new Error(
-          "The saved local copy failed its integrity check. Remove it and choose the prepared file again.",
+          "The saved copy failed its integrity check. Remove it from this browser and select the file from your device again.",
         );
       return {
         buffer,

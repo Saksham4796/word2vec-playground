@@ -77,7 +77,7 @@ try {
       await expect(page.locator("#example-count")).toHaveText("(3)");
       await page.locator("#context-sentence").fill("");
       await expect(page.locator("#sentence-tokens")).toContainText(
-        "Enter a sentence",
+        "Enter at least two words",
       );
       await page
         .locator("#sentence-preset")

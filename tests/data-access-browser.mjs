@@ -78,7 +78,7 @@ try {
           return e.message;
         }
       });
-      assert.match(message, /checksum/);
+      assert.match(message, /file does not match the original data/i);
       assert.equal(await page.evaluate(() => cache.info()), null);
     },
   );

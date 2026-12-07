@@ -48,15 +48,15 @@ const esc = (s) =>
       ],
   );
 export function mountContext(root) {
-  root.innerHTML = `<section id="context" class="chapter context-section"><div class="section-heading"><div><span class="eyebrow">UNDERSTAND · THE CENTRAL DEMONSTRATION</span><h2>A little context changes everything.</h2></div><span class="section-tag">Interactive window</span></div><p class="section-intro">Slide across a sentence. Every position becomes a small prediction problem. Repeat this across a corpus, and a useful geometry begins to emerge.</p>
-  <div class="panel window-panel"><div class="controls spread"><div class="segmented" aria-label="Training architecture"><button class="active" data-mode="skipgram" aria-pressed="true">Skip-gram</button><button data-mode="cbow" aria-pressed="false">CBOW</button></div><label class="inline-control">Example <select id="sentence-preset"><option value="The quick brown fox jumps over the lazy dog.">The quick brown fox</option><option value="The cat sleeps on the soft bed while the dog sleeps on the warm rug.">Similar contexts</option><option value="Paris is the capital of France and Berlin is the capital of Germany.">Places & relationships</option></select></label></div>
-  <label class="field sentence-field">Your example sentence <input id="context-sentence" value="The quick brown fox jumps over the lazy dog." maxlength="600" spellcheck="false"></label>
-  <div class="controls spread"><label class="inline-control">Window radius <input id="window-radius" type="range" min="1" max="5" value="2"><output id="radius-value">2</output></label><label class="inline-control"><input id="dynamic-window" type="checkbox"> Seeded dynamic window</label></div>
+  root.innerHTML = `<section id="context" class="chapter context-section"><div class="section-heading"><div><span class="eyebrow">UNDERSTAND · CONTEXT WINDOWS</span><h2>A little context changes everything.</h2></div><span class="section-tag">Interactive window</span></div><p class="section-intro">Slide across a sentence. Every position becomes a small prediction problem. Repeat this across a corpus, and a useful geometry begins to emerge. Select a word to center the window, or choose Play window to move automatically. No data file is needed.</p>
+  <div class="panel window-panel"><div class="controls spread"><div class="segmented" aria-label="Training architecture"><button class="active" data-mode="skipgram" aria-pressed="true">Skip-gram</button><button data-mode="cbow" aria-pressed="false">CBOW</button></div><label class="inline-control">Example sentence <select id="sentence-preset"><option value="The quick brown fox jumps over the lazy dog.">The quick brown fox</option><option value="The cat sleeps on the soft bed while the dog sleeps on the warm rug.">Similar contexts</option><option value="Paris is the capital of France and Berlin is the capital of Germany.">Places & relationships</option></select></label></div>
+  <label class="field sentence-field">Try your own sentence <input id="context-sentence" value="The quick brown fox jumps over the lazy dog." maxlength="600" spellcheck="false"></label>
+  <div class="controls spread"><label class="inline-control">Window radius <input id="window-radius" type="range" min="1" max="5" value="2"><output id="radius-value">2</output></label><label class="inline-control"><input id="dynamic-window" type="checkbox"> Dynamic window (vary radius)</label></div>
   <div id="sentence-tokens" class="sentence-tokens" aria-label="Select a center word"></div>
   <div class="window-legend"><span><i class="swatch center"></i>Center word</span><span><i class="swatch context"></i>Context words</span><span><i class="swatch outside"></i>Outside the window</span></div>
-  <div class="window-bottom"><div><span class="eyebrow" id="pair-label">ONE INPUT · MULTIPLE TARGETS</span><div id="window-pairs" class="window-pairs" aria-live="polite"></div></div><div class="transport"><div class="controls"><button class="secondary" id="window-prev" aria-label="Previous center word">Previous</button><button class="button" id="window-play">Play window</button><button class="secondary" id="window-next" aria-label="Next center word">Next</button><button class="quiet" id="window-reset">Reset</button></div><label class="inline-control speed">Step duration <input id="window-speed" type="range" min="250" max="2000" step="50" value="900"><output id="speed-value">900 ms</output></label><p id="window-position" class="muted"></p></div></div>
+  <div class="window-bottom"><div><span class="eyebrow" id="pair-label">ONE INPUT · MULTIPLE TARGETS</span><div id="window-pairs" class="window-pairs" aria-live="polite"></div></div><div class="transport"><div class="controls"><button class="secondary" id="window-prev" aria-label="Previous center word">Previous</button><button class="button" id="window-play">Play window</button><button class="secondary" id="window-next" aria-label="Next center word">Next</button><button class="quiet" id="window-reset">Reset</button></div><label class="inline-control speed">Time per word <input id="window-speed" type="range" min="250" max="2000" step="50" value="900"><output id="speed-value">900 ms</output></label><p id="window-position" class="muted"></p></div></div>
   <details><summary>See every training example in this sentence <span id="example-count"></span></summary><div id="all-examples" class="example-grid"></div></details></div>
-  <div class="aside-note"><strong>Why a window?</strong> It is a local definition of context, not a sentence parser. At the edges, fewer neighbors exist. Our optional dynamic mode draws a reproducible radius from 1 to R for each position; the original implementation resamples during training, making nearby words more likely to be included. Custom sentences change this illustration only. Training always uses the fixed Text8 subset.</div></section>`;
+  <div class="aside-note"><strong>Why a window?</strong> It is a local definition of context, not a sentence parser. At the edges, fewer neighbors exist. Our optional dynamic mode draws a reproducible radius from 1 to R for each position; the original implementation resamples during training, making nearby words more likely to be included. Your sentence changes this window demonstration only. To train a model, use the <a href="#experiment">fixed Text8 training lab</a>.</div></section>`;
   let tokens = tokenize(root.querySelector("#context-sentence").value),
     center = 3,
     radius = 2,
@@ -75,7 +75,7 @@ export function mountContext(root) {
               `<button class="word-token ${i === center ? "is-center" : ids.includes(i) ? "is-context" : "is-outside"}" data-index="${i}" aria-pressed="${i === center}"><span>${esc(word)}</span><small>${i === center ? "center" : ids.includes(i) ? "context" : i + 1}</small></button>`,
           )
           .join("")
-      : '<p class="muted">Enter a sentence to generate training examples.</p>';
+      : '<p class="muted">Enter at least two words above to see training examples.</p>';
     root.querySelectorAll("[data-index]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -95,7 +95,7 @@ export function mountContext(root) {
           (p) =>
             `<div class="pair"><span>${p.input.map(esc).join(" + ")}</span><span class="pair-arrow" aria-label="predicts">→</span><strong>${esc(p.target)}</strong></div>`,
         )
-        .join("") || '<p class="muted">A context needs at least two words.</p>';
+        .join("") || '<p class="muted">Add another word to the sentence to form a center–context pair.</p>';
     $("#pair-label").textContent =
       mode === "skipgram"
         ? "CENTER INPUT · CONTEXT TARGETS"

@@ -130,9 +130,9 @@ test("shape, uniqueness, and non-finite values are rejected", () => {
 test("local import rejects unrelated or truncated model formats", async () => {
   await assert.rejects(
     parseOriginalSubset(new ArrayBuffer(3)),
-    /not a prepared/,
+    /not a Word2Vec Playground model/,
   );
-  await assert.rejects(parseOriginalSubset(new ArrayBuffer(10)), /header/);
+  await assert.rejects(parseOriginalSubset(new ArrayBuffer(10)), /cannot be read as a Word2Vec Playground model/);
 });
 
 const prepared = new URL("../data/prepared/", import.meta.url);

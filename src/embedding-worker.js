@@ -66,7 +66,7 @@ export function verifyProjectionCoordinates(
     );
     if (!Number.isFinite(error) || error > tolerance)
       throw new Error(
-        "The PCA coordinates do not match the original vectors (tolerance 0.00001). Regenerate the prepared subset.",
+        "The PCA coordinates do not match the original vectors (tolerance 0.00001). Follow the model preparation guide to create google-news.w2v again.",
       );
     maximumError = Math.max(maximumError, error);
   }
@@ -262,7 +262,7 @@ if (isWorker)
       if (type === "init") {
         if (payload.vocabulary.length !== 50000 || payload.dimensions !== 300)
           throw new Error(
-            "Only the prepared original Google News subset (50,000 × 300) is supported.",
+            "Choose google-news.w2v from the model preparation guide. It contains the 50,000 Google News entries with 300 coordinates each that this explorer requires.",
           );
         const candidate = new EmbeddingModel(
           payload.vocabulary,
@@ -281,7 +281,7 @@ if (isWorker)
         return;
       }
       if (!model)
-        throw new Error("Load the original Google News vectors first.");
+        throw new Error("Select Upload Word2Vec (.w2v) File in Explore and choose google-news.w2v first.");
       if (type === "neighbors")
         send(model.neighbors(payload.word, payload.k, payload.least));
       else if (type === "similarity")

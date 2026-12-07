@@ -73,7 +73,7 @@ try {
   );
   await page.locator("#training-config [name=epochs]").fill("0");
   await page.locator("#train-start").click();
-  assert.match(await page.locator("#train-status").innerText(), /epochs must/);
+  assert.match(await page.locator("#train-status").innerText(), /epochs must/i);
   check("invalid hyperparameters rejected visibly");
   await page.locator("#training-config [name=epochs]").fill("4");
   await page.locator("#train-start").click();
@@ -96,7 +96,8 @@ try {
   await page.waitForTimeout(450);
   await page.locator("#train-stop").click();
   await page.waitForFunction(() =>
-    document.querySelector("#train-status").textContent.startsWith("Stopped;"),
+    document.querySelector("#train-inspect").disabled === false &&
+    document.querySelector("#train-start").disabled === false,
   );
   assert.ok(await page.locator("#train-start").isEnabled());
   assert.ok(await page.locator("#train-inspect").isEnabled());
@@ -106,7 +107,7 @@ try {
   await page.locator("#train-reset").click();
   assert.match(
     await page.locator("#training-output").innerText(),
-    /Start a run/,
+    /Start a run|Select Start training/,
   );
   check("training reset cancels the worker and clears its state");
   await page.locator("#training-config [name=epochs]").fill("1");
@@ -167,7 +168,7 @@ try {
   check("paired controlled CBOW/Skip-gram comparison computes both models");
   await page.locator("#compare-start").click();
   await page.locator("#compare-stop").click();
-  assert.match(await page.locator("#compare-status").innerText(), /cancelled/);
+  assert.match(await page.locator("#compare-status").innerText(), /Comparison (cancelled|stopped)/);
   check("comparison cancellation");
   await fs.mkdir("tests/screenshots", { recursive: true });
   await page

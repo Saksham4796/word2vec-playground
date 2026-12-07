@@ -437,7 +437,7 @@ try {
         });
       await p
         .locator("#model-status")
-        .filter({ hasText: "does not match the verified original" })
+        .filter({ hasText: "cannot be read as a Word2Vec Playground model" })
         .waitFor();
       assert.equal(
         await p.evaluate(() => window.__playground.explorer.getModel()),

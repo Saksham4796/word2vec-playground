@@ -23,14 +23,14 @@ export const DEFAULT_CONFIG = {
 };
 export function validateConfig(raw = {}) {
   const c = { ...DEFAULT_CONFIG, ...raw };
-  for (const [k, min, max, integer] of [
-    ["dimensions", 4, 80, true],
-    ["window", 1, 8, true],
-    ["learningRate", 0.001, 0.2, false],
-    ["epochs", 1, 12, true],
-    ["negativeSamples", 1, 20, true],
-    ["minCount", 1, 30, true],
-    ["seed", 0, 4294967295, true],
+  for (const [k, label, min, max, integer] of [
+    ["dimensions", "Dimensions", 4, 80, true],
+    ["window", "Window radius", 1, 8, true],
+    ["learningRate", "Initial learning rate", 0.001, 0.2, false],
+    ["epochs", "Epochs", 1, 12, true],
+    ["negativeSamples", "Negative samples", 1, 20, true],
+    ["minCount", "Minimum frequency", 1, 30, true],
+    ["seed", "Random seed", 0, 4294967295, true],
   ]) {
     c[k] = Number(c[k]);
     if (
@@ -40,7 +40,7 @@ export function validateConfig(raw = {}) {
       (integer && !Number.isInteger(c[k]))
     )
       throw Error(
-        `${k} must be ${integer ? "an integer " : ""}between ${min} and ${max}.`,
+        `${label} must be ${integer ? "an integer " : ""}between ${min} and ${max}.`,
       );
   }
   if (!["skipgram", "cbow"].includes(c.architecture))
@@ -57,14 +57,14 @@ export function createTrainingState(tokens, raw) {
     tokens.length > 50000 ||
     tokens.some((w) => typeof w !== "string")
   )
-    throw Error("Expected the fixed Text8 subset (10–50,000 tokens).");
+    throw Error("Choose the text8.json file from the Text8 preparation guide to start training.");
   const counts = new Map();
   for (const w of tokens) counts.set(w, (counts.get(w) || 0) + 1);
   const words = Array.from(counts.keys())
     .filter((w) => counts.get(w) >= config.minCount)
     .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
   if (words.length < 3)
-    throw Error("Insufficient vocabulary: lower minimum frequency.");
+    throw Error("Too few words meet the minimum frequency. Lower Minimum frequency and try again.");
   const index = new Map(words.map((w, i) => [w, i])),
     ids = tokens.filter((w) => index.has(w)).map((w) => index.get(w)),
     frequencies = words.map((w) => counts.get(w)),

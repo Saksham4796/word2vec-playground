@@ -200,7 +200,7 @@ try {
       await page.locator("#context-sentence").fill("");
       assert.match(
         await page.locator("#sentence-tokens").innerText(),
-        /Enter a sentence/,
+        /Enter at least two words/,
       );
       await page
         .locator("#sentence-preset")
@@ -323,7 +323,7 @@ try {
       await page.waitForFunction(() =>
         document
           .querySelector("#model-status")
-          ?.textContent.match(/Invalid original-model subset header|does not match the verified original/),
+          ?.textContent.includes("cannot be read as a Word2Vec Playground model"),
       );
       assert.equal(
         await page.evaluate(() => window.__playground.explorer.getModel()),
@@ -607,12 +607,12 @@ try {
       await page.waitForFunction(() =>
         document
           .querySelector("#train-status")
-          .textContent.startsWith("Stopped;"),
+          .textContent.startsWith("Training stopped."),
       );
       await page.locator("#train-reset").click();
       assert.match(
         await page.locator("#training-output").innerText(),
-        /Start a run/,
+        /Select Start training/,
       );
     },
   );
@@ -663,7 +663,7 @@ try {
       await page.locator("#compare-stop").click();
       assert.match(
         await page.locator("#compare-status").innerText(),
-        /cancelled/,
+        /Comparison stopped/,
       );
     },
   );

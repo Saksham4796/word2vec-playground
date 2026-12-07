@@ -40,7 +40,7 @@ function validateProjection(p, n = 50000) {
     p.explainedVariance.some((x) => !Number.isFinite(x) || x < 0 || x > 1)
   )
     throw new Error(
-      "The original subset must include a valid, three-component global PCA projection.",
+      "This model file has missing or invalid map data. Create google-news.w2v again using the setup guide below.",
     );
 }
 export async function parseOriginalSubset(
@@ -59,23 +59,29 @@ export async function parseOriginalSubset(
     !globalThis.crypto?.subtle
   )
     throw new Error(
-      "This browser cannot verify the original-model checksum. Use a current browser with Web Crypto support.",
+      "This browser cannot check the model file. Try opening this page in an up-to-date Chrome, Edge, Firefox, or Safari browser.",
     );
   const wholePackageMatches = expectedModelSha256
     ? (await digestOf(buffer)) === expectedModelSha256
     : false;
   if (buffer.byteLength < 4)
-    throw new Error("This is not a prepared Word2Vec Playground subset.");
+    throw new Error(
+      "This file is not a Word2Vec Playground model. Choose google-news.w2v, or follow the setup guide below to create it.",
+    );
   const length = new DataView(buffer).getUint32(0, true);
   if (length < 100 || length > 20000000 || length + 4 > buffer.byteLength)
-    throw new Error("Invalid original-model subset header.");
+    throw new Error(
+      "This file cannot be read as a Word2Vec Playground model. Choose google-news.w2v; a downloaded .gz or .bin file will not work here.",
+    );
   let header;
   try {
     header = JSON.parse(
       new TextDecoder().decode(new Uint8Array(buffer, 4, length)),
     );
   } catch {
-    throw new Error("The prepared subset header is not valid JSON.");
+    throw new Error(
+      "This model file appears to be damaged. Create google-news.w2v again using the setup guide below.",
+    );
   }
   if (
     header.format !== "word2vec-playground-v1" ||
@@ -85,25 +91,27 @@ export async function parseOriginalSubset(
     header.vocabulary?.length !== 50000
   )
     throw new Error(
-      "Only the original Google News subset prepared by this project is accepted (50,000 entries × 300 dimensions).",
+      "Choose google-news.w2v created by the tools in the setup guide. It contains the required 50,000 original Google News entries with 300 coordinates each.",
     );
   if (buffer.byteLength !== 4 + length + 50000 * 300 * 4)
     throw new Error(
-      "The subset is incomplete or has an unexpected matrix size.",
+      "This model file is incomplete or has the wrong size. Create google-news.w2v again using the setup guide below.",
     );
   if (
     new Set(header.vocabulary).size !== 50000 ||
     header.vocabulary.some((w) => typeof w !== "string" || !w)
   )
     throw new Error(
-      "Vocabulary must contain exactly 50,000 unique original entries.",
+      "This model file does not contain the required 50,000 unique entries. Choose google-news.w2v created using the setup guide below.",
     );
   validateProjection(header.projection);
   if (!/^[a-f0-9]{64}$/.test(header.vectorsSha256 || ""))
-    throw new Error("The original-vector SHA-256 integrity record is missing.");
+    throw new Error(
+      "This file is missing information needed to check its contents. Create google-news.w2v again using the setup guide below.",
+    );
   if (expectedVectorsSha256 && header.vectorsSha256 !== expectedVectorsSha256)
     throw new Error(
-      "This file is not the verified original subset prepared for this playground.",
+      "This file does not contain the required original Google News vectors. Choose google-news.w2v created using the setup guide below.",
     );
   const bytes = buffer.slice(4 + length);
   if (header.vectorsSha256 && globalThis.crypto?.subtle) {
@@ -112,7 +120,9 @@ export async function parseOriginalSubset(
       (b) => b.toString(16).padStart(2, "0"),
     ).join("");
     if (digest !== header.vectorsSha256)
-      throw new Error("The original-vector integrity check failed.");
+      throw new Error(
+        "The original-vector integrity check failed: some model data is damaged or changed. Create google-news.w2v again using the setup guide below.",
+      );
   }
   const { expectedVocabularySha256, expectedProjectionBasisSha256 } =
     validation;
@@ -123,14 +133,14 @@ export async function parseOriginalSubset(
       !expectedProjectionBasisSha256
     )
       throw new Error(
-        "This package does not match the verified original Google News subset. Regenerate it with the project data pipeline.",
+        "This model file does not match the required original Google News data. Create google-news.w2v again using the setup guide below.",
       );
     const vocabularyBytes = new TextEncoder().encode(
       JSON.stringify(header.vocabulary),
     );
     if ((await digestOf(vocabularyBytes)) !== expectedVocabularySha256)
       throw new Error(
-        "The vocabulary does not match the exact original 50,000-entry selection.",
+        "The vocabulary does not match the required 50,000 words and phrases. Create google-news.w2v again using the setup guide below.",
       );
     const round = (x) => Math.round(x * 1e6) / 1e6;
     const p = header.projection;
@@ -144,7 +154,7 @@ export async function parseOriginalSubset(
       expectedProjectionBasisSha256
     )
       throw new Error(
-        "The PCA basis does not match the verified global projection.",
+        "The PCA basis does not match the original model’s map. Create google-news.w2v again using the setup guide below.",
       );
   }
   return {
@@ -167,11 +177,15 @@ export function mountExplorer(root, options = {}) {
       "A map of meaning. A world to explore.",
       "Every point is a word. Every neighborhood is learned from context. Explore the original 300-dimensional Word2Vec vectors through a shared PCA lens.",
       `
-    <div class="model-loader panel" id="model-access"><div><span class="tag">ORIGINAL GOOGLE NEWS · 2013</span><h3>Bring the language landscape into view</h3><p>50,000 original vocabulary entries. 300 untouched float32 coordinates each. Exact searches across the complete included vocabulary.</p><p class="muted">The public-safe build keeps pretrained vectors on your device because a redistribution license has not been established. The local standalone build includes them when locally prepared.</p></div><div class="controls"><button class="button" id="load-embeddings">Load original vectors</button><label class="button secondary file-button">Open prepared .w2v file<input id="model-file" type="file" accept=".w2v" aria-label="Open the prepared original Google News subset"></label></div><progress id="model-progress" max="100" value="0" hidden aria-label="Loading original model"></progress><p id="model-status" class="status" role="status">The introductory lessons work immediately. The original vectors load only when requested.</p>
-    <div id="model-local-storage" class="local-storage-controls"><label class="remember-choice"><input type="checkbox" id="remember-model"> Remember this verified model in this browser</label><p class="caption">Optional, about 65 MB on this device. Nothing is uploaded. Browser storage may be cleared; keep your prepared file.</p><div class="controls"><button id="load-saved-model" class="button secondary" hidden>Load saved model</button><button id="forget-saved-model" class="button secondary" hidden>Remove saved copy</button></div><p id="model-storage-status" class="caption" role="status"></p></div>
-    <details id="model-setup-guide" class="data-setup-guide"><summary>Get the original data once</summary><p>Already have <code>google-news.w2v</code>? Open it above. Otherwise, prepare it on your own computer from the authentic Google News model:</p><ol><li><a href="https://github.com/Saksham4796/word2vec-playground" target="_blank" rel="noreferrer">Get this project's source code and preparation scripts</a>. Use Python 3.9–3.12, then run the commands below in a terminal.</li><li>The script downloads the original model from the <a href="https://github.com/piskvorky/gensim-data/releases/tag/word2vec-google-news-300" target="_blank" rel="noreferrer">Gensim-maintained original-model release</a>, verifies its checksums, and selects the same 50,000 entries. Allow approximately 1.74 GB of downloads and several GB of free disk space.</li><li>Choose <code>data/prepared/google-news.w2v</code> using “Open prepared .w2v file.” The analogy laboratory and all other original-vector tools will become available.</li></ol><pre><code>git clone https://github.com/Saksham4796/word2vec-playground.git
-cd word2vec-playground
-python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use <code>py -3.12 scripts/prepare_local.py</code>. The script creates a Python environment inside this project, also prepares the fixed Text8 prefix, and never uploads either dataset. You can also <a href="https://github.com/piskvorky/gensim-data/releases/download/word2vec-google-news-300/word2vec-google-news-300.gz" target="_blank" rel="noreferrer">download the original compressed model directly (1.74 GB)</a> and pass its path with <code>--model</code>.</p><p class="caption">Google News vector redistribution permission has not been established. These links point to the original project's documented source and the maintained mirror; no model, PCA coordinates, or corpus is hosted by this public site. Browser cross-origin restrictions prevent fetching that large original release directly into this page. <a href="https://code.google.com/archive/p/word2vec/" target="_blank" rel="noreferrer">Original Word2Vec project</a> · <a href="https://github.com/Saksham4796/word2vec-playground/blob/main/DATA_PROVENANCE.md" target="_blank" rel="noreferrer">Full provenance and preparation details</a>.</p></details></div>
+    <div class="model-loader panel" id="model-access"><div><span class="tag">ORIGINAL GOOGLE NEWS · 2013</span><h3>Bring the language landscape into view</h3><p>Explore 50,000 words and phrases from the original Google News model. All 300 float32 coordinates are preserved, and every search includes all 50,000 entries.</p><p class="muted">Choose <strong>google-news.w2v</strong> to explore the model. This file holds the word vectors and their map coordinates. Your browser reads it on this device. Nothing is sent to a server. <a href="#model-setup-guide">Learn how to get the file.</a></p></div><div class="controls"><button class="button" id="load-embeddings">Load original vectors</button><label class="button secondary file-button">Browse files…<input id="model-file" type="file" accept=".w2v" aria-label="Choose your google-news.w2v model file"></label></div><progress id="model-progress" max="100" value="0" hidden aria-label="Loading original model"></progress><p id="model-status" class="status" role="status">The lessons work immediately. Loading the model enables the word map, neighbors, similarity, analogies, benchmark, relationship comparisons, and coordinate inspector.</p>
+    <div id="model-local-storage" class="local-storage-controls"><label class="remember-choice"><input type="checkbox" id="remember-model"> Remember this model for future visits</label><p class="caption">Check this before choosing your file to save a copy in this browser (about 64 MB). On your next visit, choose “Load saved model”. Keep the original file in case your browser clears its storage.</p><div class="controls"><button id="load-saved-model" class="button secondary" hidden>Load saved model</button><button id="forget-saved-model" class="button secondary" hidden>Remove saved copy</button></div><p id="model-storage-status" class="caption" role="status"></p></div>
+    <details id="model-setup-guide" class="data-setup-guide"><summary>First time? Create the model file</summary><p>If you already have <code>google-news.w2v</code>, select “Upload Word2Vec (.w2v) File” above and choose that file. Otherwise, follow these steps once on your computer. You will need an internet connection, about 1.74 GB for the model download, and several GB of free disk space.</p><ol><li><strong>Install Python.</strong> Use 64-bit Python 3.9–3.12. The commands below use <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer">Python 3.12</a>. If you already have a supported version, replace <code>3.12</code> in the command with your version. On Windows, include the Python launcher when installing.</li><li><strong>Download and extract the tools.</strong> <a href="https://github.com/Saksham4796/word2vec-playground/archive/refs/heads/main.zip" target="_blank" rel="noreferrer">Download the tools ZIP</a>, then extract it. The extracted folder is named <code>word2vec-playground-main</code>. Work from that folder, not from inside the ZIP.</li><li><strong>Open a terminal in that folder.</strong> On Mac or Linux, open Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window, and press Enter. On Windows, open that folder in File Explorer, type <code>powershell</code> in its address bar, and press Enter. In either case, use the folder that contains <strong>scripts</strong>.</li><li><strong>Run the preparation command below for your system.</strong> Run the command for your computer. It downloads the original Google News model and Text8, checks both sources, and creates the two files used here. It installs its Python dependency (NumPy) automatically. The model download can take a while. Wait for “Preparation complete.”
+<p>Mac or Linux</p><code>python3.12 scripts/prepare_local.py</code>
+<p>Windows</p><code>py -3.12 scripts/prepare_local.py</code></li><li><strong>Choose the finished files on this website.</strong> Open the extracted folder, then <code>data</code>, then <code>prepared</code>. Select “Upload Word2Vec (.w2v) File” above and choose <code>google-news.w2v</code> (about 64 MB) to use the explorer and analogies. For the training lessons, choose <code>text8.json</code> in the <a href="#text8-access">Text8 file section</a>. Both files are read in your browser and are never uploaded.</li></ol><p class="caption"><code>.w2v</code> is this website’s model-file format. Choose the generated <code>google-news.w2v</code>; the original <code>.gz</code> download, an uncompressed <code>.bin</code> file, or a file that has only been renamed will not work in the file picker. If the Python command is not found, check the version you installed and reopen Terminal or PowerShell.</p><p class="caption">Already downloaded the model? The script can use the exact file from the <a href="https://github.com/RaRe-Technologies/gensim-data/releases/download/word2vec-google-news-300/word2vec-google-news-300.gz" target="_blank" rel="noreferrer">Gensim original-model download (1.74 GB)</a>. Run the appropriate command below from the extracted tools folder, replacing the quoted path with the full path to your downloaded file. The script checks it before using it.</p><pre><code># macOS or Linux:
+python3.12 scripts/prepare_local.py --model "/Users/YOUR_NAME/Downloads/word2vec-google-news-300.gz"
+
+# Windows PowerShell:
+py -3.12 scripts/prepare_local.py --model "C:/Users/YOUR_NAME/Downloads/word2vec-google-news-300.gz"</code></pre><p class="caption">Permission to redistribute the Google News vectors has not been established, so this website asks you to prepare and open your own copy. The download and preparation happen on your computer. <a href="https://code.google.com/archive/p/word2vec/" target="_blank" rel="noreferrer">Original Word2Vec project</a> · <a href="https://github.com/Saksham4796/word2vec-playground/blob/main/DATA_PROVENANCE.md" target="_blank" rel="noreferrer">Data sources and detailed preparation instructions</a>.</p></details></div>
     <fieldset class="model-controls" disabled><div class="panel"><div class="controls">${wordInput("space-word", "Find a word · case-sensitive", "king")}<button class="button" id="space-add">Add to selection</button><label class="field">Collection<select id="space-collection"><option value="all">All 50,000 entries</option><option value="selection">My selection</option>${Object.keys(
       COLLECTIONS,
     )
@@ -186,7 +200,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Who keeps similar company?",
       "Search every included word, then compare the closest directions. Related contexts can bring synonyms, antonyms, and topical associates into the same neighborhood.",
       `
-    <fieldset class="model-controls" disabled><div class="panel"><div class="controls">${wordInput("neighbor-word", "Query word", "cat")}<label class="field">Neighbors<select id="neighbor-count"><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label><label class="field">Ranking<select id="neighbor-order"><option value="nearest">Most cosine-similar</option><option value="least">Least cosine-similar</option></select></label><button class="button" id="find-neighbors">Find neighbors</button></div><p id="neighbor-error" class="error" role="alert"></p><div class="grid-two"><div id="neighbor-results" class="results-area"><p class="empty-state">Load the model, then choose a word to discover its neighborhood.</p></div><div><div id="neighbor-plot" class="space-scene compact-scene"></div><p class="caption">Global PCA, focused on the returned neighborhood. The query itself is excluded from the ranking.</p></div></div><p class="caption">Least-similar words are not reliable “opposites.” In particular, <em>good</em> and <em>bad</em> can share contexts and therefore point in similar directions.</p></div></fieldset>`,
+    <fieldset class="model-controls" disabled><div class="panel"><div class="controls">${wordInput("neighbor-word", "Query word", "cat")}<label class="field">Neighbors<select id="neighbor-count"><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label><label class="field">Ranking<select id="neighbor-order"><option value="nearest">Most cosine-similar</option><option value="least">Least cosine-similar</option></select></label><button class="button" id="find-neighbors">Find neighbors</button></div><p id="neighbor-error" class="error" role="alert"></p><div class="grid-two"><div id="neighbor-results" class="results-area"><p class="empty-state"><a href="#model-access">Load your Google News model</a>, then enter a word and select “Find neighbors.”</p></div><div><div id="neighbor-plot" class="space-scene compact-scene"></div><p class="caption">Global PCA, focused on the returned neighborhood. The query itself is excluded from the ranking.</p></div></div><p class="caption">Least-similar words are not reliable “opposites.” In particular, <em>good</em> and <em>bad</em> can share contexts and therefore point in similar directions.</p></div></fieldset>`,
     ) +
     section(
       "similarity",
@@ -194,7 +208,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Similar direction. Different meaning.",
       "Cosine compares orientation, not length. Measure an actual pair in 300 dimensions, then separate the geometry from the language in a draggable illustration.",
       `
-    <div class="grid-two"><fieldset class="model-controls" disabled><div class="panel"><h3>Original-vector comparison</h3><div class="controls">${wordInput("similarity-a", "First word", "cat")}${wordInput("similarity-b", "Second word", "dog")}<button class="button" id="compare-vectors">Compare</button></div><div class="formula">\\(\\operatorname{cos}(u,v)=\\frac{u^\\top v}{\\lVert u\\rVert_2\\lVert v\\rVert_2}\\)</div><div id="similarity-results" class="results-area"><p class="empty-state">Compare any two entries in the selected vocabulary.</p></div><p id="similarity-error" class="error" role="alert"></p><p class="caption">For unit vectors, squared Euclidean distance is \\(2-2\\cos\\theta\\). Raw-vector Euclidean distance also depends on vector length.</p></div></fieldset><div class="panel"><span class="tag">ILLUSTRATIVE GEOMETRY · NOT PRETRAINED DATA</span><h3>A direction you can feel</h3><p class="muted">Drag either endpoint, or adjust its coordinates below.</p><div id="cosine-illustration"></div></div></div>
+    <div class="grid-two"><fieldset class="model-controls" disabled><div class="panel"><h3>Original-vector comparison</h3><div class="controls">${wordInput("similarity-a", "First word", "cat")}${wordInput("similarity-b", "Second word", "dog")}<button class="button" id="compare-vectors">Compare</button></div><div class="formula">\\(\\operatorname{cos}(u,v)=\\frac{u^\\top v}{\\lVert u\\rVert_2\\lVert v\\rVert_2}\\)</div><div id="similarity-results" class="results-area"><p class="empty-state"><a href="#model-access">Load your Google News model</a>, then enter two words and select “Compare.”</p></div><p id="similarity-error" class="error" role="alert"></p><p class="caption">For unit vectors, squared Euclidean distance is \\(2-2\\cos\\theta\\). Raw-vector Euclidean distance also depends on vector length.</p></div></fieldset><div class="panel"><span class="tag">ILLUSTRATIVE GEOMETRY · NOT PRETRAINED DATA</span><h3>A direction you can feel</h3><p class="muted">Drag either endpoint, or adjust its coordinates below.</p><div id="cosine-illustration"></div></div></div>
     <fieldset class="model-controls" disabled><div class="panel"><h3>Pairwise similarity</h3><div class="controls"><label class="field wide">Words, separated by commas<input id="matrix-words" value="cat, dog, car, king, queen, man, woman" maxlength="1200"></label><button id="compute-matrix" class="button secondary">Compare word set</button></div><div id="similarity-matrix" class="table-scroll"></div><p id="matrix-error" class="error" role="alert"></p></div></fieldset>`,
     ) +
     section(
@@ -203,7 +217,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Can a relationship become a direction?",
       "Build a candidate direction by subtracting one word vector and adding another. The answer is the nearest eligible vector in the original 300-dimensional space.",
       `
-    <div class="model-required-notice"><p>Try this with genuine original Word2Vec vectors. <a href="#model-access">Open your prepared local model or follow the setup guide</a>. It stays on your device.</p></div><fieldset class="model-controls" disabled><div class="panel analogy-panel"><div class="controls analogy-equation">${wordInput("analogy-a", "Start with", "king")}<span class="math-operator">−</span>${wordInput("analogy-b", "Subtract", "man")}<span class="math-operator">+</span>${wordInput("analogy-c", "Add", "woman")}<span class="math-operator">≈</span><div class="analogy-answer" id="analogy-answer">?</div></div><div class="controls"><label class="field">Input arithmetic<select id="analogy-normalization"><option value="normalized">Unit-normalized input vectors</option><option value="raw">Original raw input vectors</option></select></label><label class="field">View<select id="analogy-dimension"><option value="2">2D projection</option><option value="3">3D projection</option></select></label><button class="button" id="solve-analogy">Compute analogy</button><button class="button secondary" id="animate-analogy">Show steps</button><button class="button secondary" data-analogy="Paris,France,Germany">Capital / country</button><button class="button secondary" data-analogy="bigger,big,small">Comparative</button><button class="button secondary" data-analogy="king,banana,woman">Try a mismatch</button></div><p id="analogy-error" class="error" role="alert"></p><div class="grid-two"><div><div id="analogy-plot" class="space-scene"></div><div id="analogy-legend" class="plot-legend"></div><p id="analogy-step" class="caption" aria-live="polite">Compute an analogy to trace the actual projected arithmetic.</p></div><div><div id="analogy-results" class="results-area"><p class="empty-state">No answer is assumed. The original vectors decide.</p></div></div></div><details><summary>How the arithmetic and projection work</summary><p>For an expression <em>a − b + c</em>, raw arithmetic uses \\(q=v_a-v_b+v_c\\). Normalized-input arithmetic replaces each input with its own unit vector first. Candidates are ranked by \\(\\cos(q,v_w)\\), excluding the three input entries. This normalization choice can change the answer.</p><p>The three arrows are the actual PCA-projected displacement vectors. A point uses \\(P^\\top(v-\\mu)\\); a displacement uses \\(P^\\top\\Delta v\\) with no second subtraction of the mean. The two-dimensional drawing uses one global PCA basis and an equal scale on both axes. Candidate points show their original raw vectors, while normalized-input arithmetic operates on unit inputs. Cosine ranks directions and does not require the query endpoint to coincide with a candidate, even in the full 300-dimensional space: their lengths can differ. PCA discards most information and can further change their apparent proximity.</p><p>Analogies are an empirical regularity, not an identity. A famous example can fail; so can a relationship that makes sense to a person. Read the <a href="https://arxiv.org/abs/1310.4546" target="_blank" rel="noreferrer">original compositionality paper</a>.</p></details></div></fieldset>`,
+    <div class="model-required-notice"><p>To try an analogy, first <a href="#model-access">upload your Word2Vec model</a>. If you need <strong>google-news.w2v</strong>, follow the <a href="#model-setup-guide">model preparation guide</a>. The file stays in your browser.</p></div><fieldset class="model-controls" disabled><div class="panel analogy-panel"><div class="controls analogy-equation">${wordInput("analogy-a", "Start with", "king")}<span class="math-operator">−</span>${wordInput("analogy-b", "Subtract", "man")}<span class="math-operator">+</span>${wordInput("analogy-c", "Add", "woman")}<span class="math-operator">≈</span><div class="analogy-answer" id="analogy-answer">?</div></div><div class="controls"><label class="field">Input arithmetic<select id="analogy-normalization"><option value="normalized">Unit-normalized input vectors</option><option value="raw">Original raw input vectors</option></select></label><label class="field">View<select id="analogy-dimension"><option value="2">2D projection</option><option value="3">3D projection</option></select></label><button class="button" id="solve-analogy">Compute analogy</button><button class="button secondary" id="animate-analogy">Show steps</button><button class="button secondary" data-analogy="Paris,France,Germany">Capital / country</button><button class="button secondary" data-analogy="bigger,big,small">Comparative</button><button class="button secondary" data-analogy="king,banana,woman">Try a mismatch</button></div><p id="analogy-error" class="error" role="alert"></p><div class="grid-two"><div><div id="analogy-plot" class="space-scene"></div><div id="analogy-legend" class="plot-legend"></div><p id="analogy-step" class="caption" aria-live="polite">Choose three words and select “Compute analogy.” Then select “Show steps” to follow the arrows.</p></div><div><div id="analogy-results" class="results-area"><p class="empty-state">After the model is loaded, select “Compute analogy” to see its closest matches.</p></div></div></div><details><summary>How the arithmetic and projection work</summary><p>For an expression <em>a − b + c</em>, raw arithmetic uses \\(q=v_a-v_b+v_c\\). Normalized-input arithmetic replaces each input with its own unit vector first. Candidates are ranked by \\(\\cos(q,v_w)\\), excluding the three input entries. This normalization choice can change the answer.</p><p>The three arrows are the actual PCA-projected displacement vectors. A point uses \\(P^\\top(v-\\mu)\\); a displacement uses \\(P^\\top\\Delta v\\) with no second subtraction of the mean. The two-dimensional drawing uses one global PCA basis and an equal scale on both axes. Candidate points show their original raw vectors, while normalized-input arithmetic operates on unit inputs. Cosine ranks directions and does not require the query endpoint to coincide with a candidate, even in the full 300-dimensional space: their lengths can differ. PCA discards most information and can further change their apparent proximity.</p><p>Analogies are an empirical regularity, not an identity. A famous example can fail; so can a relationship that makes sense to a person. Read the <a href="https://arxiv.org/abs/1310.4546" target="_blank" rel="noreferrer">original compositionality paper</a>.</p></details></div></fieldset>`,
     ) +
     section(
       "benchmark",
@@ -211,7 +225,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Let the benchmark challenge the intuition.",
       "Explore the original semantic and syntactic questions. Evaluate actual predictions against the published answers, including the failures.",
       `
-    <fieldset class="model-controls" disabled><div class="panel"><div class="controls"><label class="field">Category<select id="benchmark-category"></select></label><label class="field">Question<select id="benchmark-question"></select></label></div><div id="benchmark-prompt" class="benchmark-prompt"></div><div class="controls"><label class="field">Your prediction<input id="benchmark-guess" data-word list="vocabulary-suggestions" spellcheck="false"></label><button class="button" id="benchmark-check">Reveal and compute</button><button class="button secondary" id="benchmark-visualize">Show vector arithmetic</button></div><div id="benchmark-single"></div><p id="benchmark-error" class="error" role="alert"></p><hr><div class="controls"><label class="field">Evaluation scope<select id="benchmark-scope"><option value="25">First 25 questions in category</option><option value="100">First 100 questions in category</option><option value="category">Complete selected category</option><option value="all">All benchmark categories</option></select></label><button class="button" id="benchmark-run">Evaluate</button><button class="button secondary" id="benchmark-cancel" disabled>Cancel</button><button class="button secondary" id="benchmark-precomputed">View full verified evaluation</button></div><p id="benchmark-coverage" class="caption"></p><progress id="benchmark-progress" max="100" value="0" hidden aria-label="Benchmark progress"></progress><p id="benchmark-evaluation-source" class="caption"></p><div id="benchmark-results" aria-live="polite"></div><div id="benchmark-examples"></div><p class="caption">Scoring uses unit-normalized inputs and exact cosine across all 50,000 candidates. Inputs are excluded. Case is preserved with no lowercase fallback; a question is eligible only if all four entries are present. Top-1 and top-5 accuracy divide by eligible evaluated questions. Benchmark vocabulary was deliberately prioritized during subset construction. These scores are not comparable to evaluation over the complete three-million-entry model. Unlike the <a href="https://github.com/tmikolov/word2vec/blob/master/compute-accuracy.c" target="_blank" rel="noreferrer">original evaluator</a>, this interface preserves original capitalization.</p></div></fieldset>`,
+    <fieldset class="model-controls" disabled><div class="panel"><div class="controls"><label class="field">Category<select id="benchmark-category"></select></label><label class="field">Question<select id="benchmark-question"></select></label></div><div id="benchmark-prompt" class="benchmark-prompt"></div><div class="controls"><label class="field">Your prediction<input id="benchmark-guess" data-word list="vocabulary-suggestions" spellcheck="false"></label><button class="button" id="benchmark-check">Reveal and compute</button><button class="button secondary" id="benchmark-visualize">Show vector arithmetic</button></div><div id="benchmark-single"></div><p id="benchmark-error" class="error" role="alert"></p><hr><div class="controls"><label class="field">Evaluation scope<select id="benchmark-scope"><option value="25">First 25 questions in category</option><option value="100">First 100 questions in category</option><option value="category">Complete selected category</option><option value="all">All benchmark categories</option></select></label><button class="button" id="benchmark-run">Evaluate</button><button class="button secondary" id="benchmark-cancel" disabled>Cancel</button><button class="button secondary" id="benchmark-precomputed">View full verified evaluation</button></div><p id="benchmark-coverage" class="caption"><a href="#model-access">Load your Google News model</a> to evaluate the benchmark questions.</p><progress id="benchmark-progress" max="100" value="0" hidden aria-label="Benchmark progress"></progress><p id="benchmark-evaluation-source" class="caption"></p><div id="benchmark-results" aria-live="polite"></div><div id="benchmark-examples"></div><p class="caption">Scoring uses unit-normalized inputs and exact cosine across all 50,000 candidates. Inputs are excluded. Case is preserved with no lowercase fallback; a question is eligible only if all four entries are present. Top-1 and top-5 accuracy divide by eligible evaluated questions. Benchmark vocabulary was deliberately prioritized during subset construction. These scores are not comparable to evaluation over the complete three-million-entry model. Unlike the <a href="https://github.com/tmikolov/word2vec/blob/master/compute-accuracy.c" target="_blank" rel="noreferrer">original evaluator</a>, this interface preserves original capitalization.</p></div></fieldset>`,
     ) +
     section(
       "relationships",
@@ -219,7 +233,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Do transformations point the same way?",
       "Compare differences between actual word vectors. Approximately parallel directions can reveal a shared relationship, while a weak match is useful evidence too.",
       `
-    <fieldset class="model-controls" disabled><div class="panel"><div class="controls"><label class="field wide">Pairs · one source → target per line<textarea id="relationship-pairs" rows="4" spellcheck="false">France, Paris\nGermany, Berlin\nItaly, Rome\nJapan, Tokyo</textarea></label><button class="button" id="compare-relationships">Compare directions</button></div><p id="relationship-error" class="error" role="alert"></p><div class="grid-two"><div id="relationship-plot" class="space-scene compact-scene"></div><div><div id="relationship-matrix" class="table-scroll"></div><p class="caption">Matrix entries are cosines between the original 300-dimensional displacement vectors. Arrows share an origin to compare directions. Global PCA may hide or exaggerate their apparent parallelism.</p></div></div></div></fieldset>`,
+    <fieldset class="model-controls" disabled><div class="panel"><div class="controls"><label class="field wide">Pairs · one source → target per line<textarea id="relationship-pairs" rows="4" spellcheck="false">France, Paris\nGermany, Berlin\nItaly, Rome\nJapan, Tokyo</textarea></label><button class="button" id="compare-relationships">Compare directions</button></div><p id="relationship-error" class="error" role="alert"></p><div class="grid-two"><div id="relationship-plot" class="space-scene compact-scene"></div><div><div id="relationship-matrix" class="table-scroll"><p class="caption"><a href="#model-access">Load your Google News model</a> to compare these pairs.</p></div><p class="caption">Matrix entries are cosines between the original 300-dimensional displacement vectors. Arrows share an origin to compare directions. Global PCA may hide or exaggerate their apparent parallelism.</p></div></div></div></fieldset>`,
     ) +
     section(
       "inspector",
@@ -227,7 +241,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "Three hundred coordinates. No secret labels.",
       "Inspect every original value. Meaning is distributed across dimensions; a coordinate is not a universal “royalty,” “gender,” or “animal” axis.",
       `
-    <fieldset class="model-controls" disabled><div class="panel"><div class="controls">${wordInput("inspector-word", "Inspect word", "king")}${wordInput("inspector-compare", "Optional comparison", "queen")}<button class="button" id="inspect-vector">Inspect coordinates</button></div><p id="inspector-error" class="error" role="alert"></p><div id="inspector-stats"></div><canvas id="coordinate-chart" class="coordinate-chart" height="210" role="img" aria-label="All 300 original coordinates, also available in the accessible table below"></canvas><div id="coordinate-legend" class="caption"></div><details><summary>Coordinate distribution</summary><div id="coordinate-distribution" class="histogram"></div></details><details><summary>All 300 original float32 values</summary><div id="coordinate-values" class="table-scroll coordinate-table"></div></details></div></fieldset>`,
+    <fieldset class="model-controls" disabled><div class="panel"><div class="controls">${wordInput("inspector-word", "Inspect word", "king")}${wordInput("inspector-compare", "Optional comparison", "queen")}<button class="button" id="inspect-vector">Inspect coordinates</button></div><p id="inspector-error" class="error" role="alert"></p><div id="inspector-stats"><p class="caption"><a href="#model-access">Load your Google News model</a> to inspect a word’s 300 coordinates.</p></div><canvas id="coordinate-chart" class="coordinate-chart" height="210" role="img" aria-label="All 300 original coordinates, also available in the accessible table below"></canvas><div id="coordinate-legend" class="caption"></div><details><summary>Coordinate distribution</summary><div id="coordinate-distribution" class="histogram"></div></details><details><summary>All 300 original float32 values</summary><div id="coordinate-values" class="table-scroll coordinate-table"></div></details></div></fieldset>`,
     );
   const $ = (s) => root.querySelector(s),
     $$ = (s) => [...root.querySelectorAll(s)];
@@ -260,14 +274,15 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
   let importedFile = null;
   $("#model-local-storage").hidden = !publicMode;
   $("#benchmark-precomputed").hidden = !options.loadBenchmarkResults;
-  if (publicMode) $("#load-embeddings").textContent = "Open original vectors";
+  if (publicMode)
+    $("#load-embeddings").textContent = "Upload Word2Vec (.w2v) File";
 
   async function refreshSavedState() {
     if (!publicMode) return;
     if (!cache.available) {
       $("#remember-model").disabled = true;
       $("#model-storage-status").textContent =
-        "This browser does not offer local storage. You can still open the prepared file each visit.";
+        "This browser cannot save the model between visits. You can still choose google-news.w2v each time you open the site.";
       return;
     }
     try {
@@ -276,29 +291,32 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       $("#load-saved-model").disabled = Boolean(model);
       $("#forget-saved-model").hidden = !info;
       $("#model-storage-status").textContent = info
-        ? `Saved on this browser · ${(info.bytes / 1000000).toFixed(1)} MB. Rechecked against the original data before every load.`
+        ? `Saved in this browser · ${(info.bytes / 1000000).toFixed(1)} MB. Select “Load saved model” on a future visit. The file is checked again each time.`
         : "No model is saved in this browser.";
     } catch (error) {
       $("#remember-model").disabled = true;
       $("#model-storage-status").textContent =
-        `Local saving is unavailable: ${error.message} You can still open the file each visit.`;
+        `This browser could not save a copy: ${error.message} You can still choose the model file each visit.`;
     }
   }
   async function saveImportedFile() {
     if (!importedFile || !$("#remember-model").checked) return;
     $("#model-storage-status").textContent =
-      "Saving the verified model on this device…";
+      "Saving a copy in this browser for future visits…";
     try {
       await cache.save(importedFile);
       await refreshSavedState();
     } catch (error) {
       $("#model-storage-status").textContent =
-        `The model is loaded, but could not be remembered: ${error.message}`;
+        `You can use the model now, but this browser could not save a copy for next time: ${error.message}`;
     }
   }
   refreshSavedState();
   function rpc(type, payload = {}, progress) {
-    if (!worker) throw new Error("Load the original vectors first.");
+    if (!worker)
+      throw new Error(
+        "Choose google-news.w2v in Explore before using this tool.",
+      );
     const id = ++requestId;
     const promise = new Promise((resolve, reject) =>
       pending.set(id, { resolve, reject, progress }),
@@ -322,7 +340,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
     worker.onerror = (e) => {
       for (const p of pending.values())
         p.reject(
-          new Error(e.message || "The embedding worker stopped unexpectedly."),
+          new Error(e.message || "The browser stopped the calculation. Refresh the page and choose the model file again."),
         );
       pending.clear();
     };
@@ -372,10 +390,14 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
   async function install(data) {
     if (data.vocabulary?.length !== 50000 || data.vectors?.length !== 15000000)
       throw new Error(
-        "The selected model must contain exactly 50,000 original 300-dimensional vectors.",
+        "Choose google-news.w2v created using the setup guide. The explorer needs all 50,000 original entries and their 300 coordinates.",
       );
     validateProjection(data.projection);
-    setStatus("Checking every original vector and caching its norm…", 99, 100);
+    setStatus(
+      "Checking the model file and getting the explorer ready…",
+      99,
+      100,
+    );
     await rpcInit(data);
     model = {
       vocabulary: data.vocabulary,
@@ -391,7 +413,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
     $$(".model-required-notice").forEach((el) => (el.hidden = true));
     $("#model-progress").hidden = true;
     setStatus(
-      "Ready · 50,000 original entries · 300 dimensions · exact full-subset search · vectors stay on this device.",
+      "Ready · 50,000 original entries · 300 dimensions. Every search uses all 50,000 entries. Your file stays in this browser.",
     );
     selected = new Set([...selected].filter((w) => model.index.has(w)));
     showAll = true;
@@ -417,10 +439,10 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
     loading = (async () => {
       try {
         $("#load-embeddings").disabled = true;
-        setStatus("Opening the exact prepared Google News subset…");
+        setStatus("Opening the Google News model…");
         if (!options.loadPreparedData)
           throw new Error(
-            "No bundled model is available in this public-safe build. Open data/prepared/google-news.w2v, generated by the documented local preparation pipeline.",
+            "Choose google-news.w2v from your computer to use the explorer. If you need the file, follow “First time? Create the model file” below.",
           );
         const data = await options.loadPreparedData((p) =>
           setStatus(
@@ -449,7 +471,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
     const file = e.target.files[0];
     if (!file) return;
     try {
-      setStatus("Validating the locally prepared original subset…");
+      setStatus("Checking your model file. It stays in this browser…");
       await install(
         await parseOriginalSubset(
           await file.arrayBuffer(),
@@ -478,11 +500,11 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
   $("#load-saved-model").addEventListener("click", async () => {
     $("#load-saved-model").disabled = true;
     try {
-      setStatus("Rechecking the original model saved in this browser…");
+      setStatus("Checking the model saved in this browser…");
       const saved = await cache.read();
       if (!saved)
         throw new Error(
-          "The browser has cleared its saved copy. Open the prepared .w2v file again.",
+          "This browser no longer has a saved copy. Choose your google-news.w2v file again.",
         );
       await install(
         await parseOriginalSubset(
@@ -570,7 +592,9 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
   }
   function addWord(word) {
     if (!model?.index.has(word))
-      throw new Error(`“${word}” is not in this case-sensitive subset.`);
+      throw new Error(
+        `“${word}” is not in this model’s vocabulary. Capitalization matters: try a suggestion from the search box.`,
+      );
     selected.add(word);
     $("#space-collection").value = "selection";
     renderSelected();
@@ -797,7 +821,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
     const q = question();
     $("#benchmark-prompt").innerHTML = q
       ? `<span>${esc(q[0])}</span><small>is to</small><span>${esc(q[1])}</span><small>as</small><span>${esc(q[2])}</span><small>is to</small><span class="unknown-word">?</span>`
-      : "The original benchmark has not been prepared.";
+      : "The analogy questions could not be loaded. Refresh the page to try again.";
     $("#benchmark-single").textContent = "";
     $("#benchmark-guess").value = "";
   }
@@ -830,7 +854,10 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       "#benchmark-error",
       async () => {
         const q = question();
-        if (!q) throw new Error("No benchmark question is available.");
+        if (!q)
+          throw new Error(
+            "Choose an analogy category and question. If none appear, refresh the page to try again.",
+          );
         const result = await rpc("analogy", {
           a: q[1],
           b: q[0],
@@ -915,7 +942,9 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
         if (Number.isFinite(Number(scope)))
           questions = questions.slice(0, Number(scope));
         if (!questions.length)
-          throw new Error("No original benchmark questions are available.");
+          throw new Error(
+            "The analogy questions could not be loaded. Refresh the page to try again.",
+          );
         $("#benchmark-cancel").disabled = false;
         $("#benchmark-progress").hidden = false;
         $("#benchmark-examples").textContent = "";
@@ -950,7 +979,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
       async () => {
         if (!options.loadBenchmarkResults)
           throw new Error(
-            "Full evaluation is unavailable in this build. Evaluate any category in this browser using the controls above.",
+            "Saved benchmark results are not available here. Choose a category and select “Evaluate” to calculate results in your browser.",
           );
         const result = await options.loadBenchmarkResults();
         if (
@@ -958,7 +987,7 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
           result.vectorsSha256 !== options.expectedVectorsSha256
         )
           throw new Error(
-            "The precomputed evaluation does not match the exact original vectors loaded here.",
+            "These saved benchmark results do not match your model. Select “Evaluate” to calculate fresh results in your browser.",
           );
         const cats = Object.fromEntries(
           result.categories.map((c) => [
@@ -1053,7 +1082,9 @@ python3 scripts/prepare_local.py</code></pre><p class="caption">On Windows, use 
           $("#inspector-compare").value.trim(),
         ].filter(Boolean);
         if (!words.length)
-          throw new Error("Enter at least one original vocabulary entry.");
+          throw new Error(
+            "Enter a word from the model. Use a search suggestion if you are unsure of its spelling or capitalization.",
+          );
         const data = await Promise.all(
           [...new Set(words)].map((word) => rpc("inspect", { word })),
         );
